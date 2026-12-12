@@ -21,7 +21,7 @@ Never put token.txt in a public place, a screenshot or a chat.
 python http_gateway.py --module ab_server --token-file token.txt --port 8765
 ```
 It prints that it is serving on `http://127.0.0.1:8765/mcp`. That address works only on your own computer.
-Quick self-test (second terminal): `curl -X POST http://127.0.0.1:8765/mcp -d "{}"` must answer `401 unauthorized`.
+Quick self-test (second terminal): `curl -X POST http://127.0.0.1:8765/mcp -d "{}"` must answer `404 not found` (that is the locked door, which is correct).
 
 ## Step 4: Make the tunnel
 Why: Claude's cloud cannot see 127.0.0.1. Pick one free tunnel program:
@@ -42,6 +42,6 @@ In Claude settings, open Connectors, add a custom connector, name it, paste the 
 Close the terminal windows (stops the connector and the tunnel). To change the key, stop the connector, replace token.txt with a new key, start again and make a new address.
 
 ## Common problems
-- 401 unauthorized: the key in the address does not match token.txt, or there is a space or line break in the file.
+- 404 not found (or 401 if you send a Bearer header): the key in the address does not match token.txt, or there is a space or line break in the file.
 - Claude cannot reach it: the tunnel window closed, or the tunnel address changed after a restart.
 - Refusing to start: the key is shorter than 24 characters.

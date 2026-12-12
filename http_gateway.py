@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """HTTP gateway: serves an MCP server (stdio-style handle(req) function) as a web connector.
 
-Standard library only. Listens on 127.0.0.1 by default. Every request needs the secret key,
+Standard library only. Listens on 127.0.0.1 by default. Every request needs the secret key (otherwise: 404 without a header, 401 with a wrong Bearer header),
 sent either as the header  Authorization: Bearer <key>  or as the first part of the web
 address:  https://your-host/s/<key>/mcp   (claude.ai custom connectors take only a URL, so
 the second form is the one to paste there).
@@ -48,6 +48,14 @@ def make_handler(mod, token):
             if body:
                 self.wfile.write(body)
 
+        def _deny(self):
+            # Without a key the server pretends the page does not exist (404). A 401 would make
+            # connector clients start a sign-in (OAuth) search, which this server does not offer.
+            # If the caller did send an Authorization header, a wrong key gets a plain 401.
+            if self.headers.get("Authorization"):
+                return self._reply(401, {"error": "unauthorized"})
+            return self._reply(404, {"error": "not found"})
+
         def _auth_and_path(self):
             path = self.path.split("?", 1)[0]
             prefix = "/s/"
@@ -65,7 +73,7 @@ def make_handler(mod, token):
         def do_GET(self):
             ok, path = self._auth_and_path()
             if not ok:
-                return self._reply(401, {"error": "unauthorized"})
+                return self._deny()
             if path == "/health":
                 return self._reply(200, {"ok": True})
             self._reply(405, {"error": "use POST /mcp"})
@@ -73,7 +81,7 @@ def make_handler(mod, token):
         def do_POST(self):
             ok, path = self._auth_and_path()
             if not ok:
-                return self._reply(401, {"error": "unauthorized"})
+                return self._deny()
             if path.rstrip("/") != "/mcp":
                 return self._reply(404, {"error": "not found"})
             try:
